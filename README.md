@@ -49,22 +49,6 @@ Each UART frame consists of:
 The design consists of the following functional blocks:
 
 ### UART Transmitter (TX)
-flowchart LR
-    IN["clk, reset,<br>tx_start, data_in[7:0]"] --> FSM
-    subgraph TX["uart_tx"]
-        FSM["Control FSM"]
-        BAUD["Baud counter"]
-        BIT["Bit counter"]
-        SHIFT["Data register"]
-        OUT["tx output register"]
-        FSM <--> BAUD
-        FSM <--> BIT
-        FSM -->|load| SHIFT
-        SHIFT --> OUT
-        FSM --> OUT
-    end
-    OUT --> TXP["tx"]
-    FSM --> BUSY["busy"]
 
 - IDLE, START, DATA and STOP FSM states.
 - Baud-rate counter.
@@ -72,6 +56,52 @@ flowchart LR
 - 8-bit shift register.
 - Bit counter.
 - Busy status output.
+
+#### TX Architecture
+
+```mermaid
+flowchart LR
+    IN["clk, reset,<br>tx_start, data_in[7:0]"]:::io --> FSM
+    subgraph TX["uart_tx"]
+        FSM["Control FSM"]:::ctrl
+        BAUD["Baud counter"]:::blk
+        BIT["Bit counter"]:::blk
+        SHIFT["Data register"]:::blk
+        OUT["tx output register"]:::blk
+        FSM <--> BAUD
+        FSM <--> BIT
+        FSM -->|load| SHIFT
+        SHIFT --> OUT
+        FSM --> OUT
+    end
+    OUT --> TXP["tx"]:::io
+    FSM --> BUSY["busy"]:::io
+    classDef io fill:#FFE0B2,stroke:#E65100,color:#000
+    classDef ctrl fill:#D1C4E9,stroke:#4527A0,color:#000
+    classDef blk fill:#BBDEFB,stroke:#0D47A1,color:#000
+    classDef idle fill:#CFD8DC,stroke:#37474F,color:#000
+    classDef start fill:#FFF59D,stroke:#F57F17,color:#000
+    classDef data fill:#C8E6C9,stroke:#1B5E20,color:#000
+    classDef stop fill:#FFCDD2,stroke:#B71C1C,color:#000
+```
+
+#### TX FSM
+
+```mermaid
+flowchart LR
+    I((IDLE)):::idle -->|"tx_start = 1"| S((START)):::start
+    S -->|"1 bit time"| D((DATA)):::data
+    D -->|"next bit"| D
+    D -->|"8th bit sent"| P((STOP)):::stop
+    P -->|"1 bit time"| I
+    classDef io fill:#FFE0B2,stroke:#E65100,color:#000
+    classDef ctrl fill:#D1C4E9,stroke:#4527A0,color:#000
+    classDef blk fill:#BBDEFB,stroke:#0D47A1,color:#000
+    classDef idle fill:#CFD8DC,stroke:#37474F,color:#000
+    classDef start fill:#FFF59D,stroke:#F57F17,color:#000
+    classDef data fill:#C8E6C9,stroke:#1B5E20,color:#000
+    classDef stop fill:#FFCDD2,stroke:#B71C1C,color:#000
+```
 
 ### UART Receiver (RX)
 
@@ -82,6 +112,55 @@ flowchart LR
 - Bit counter.
 - Stop-bit checking.
 - Framing-error detection
+
+#### RX Architecture
+
+```mermaid
+flowchart LR
+    RXP["rx"]:::io --> SYNC
+    subgraph RX["uart_rx"]
+        SYNC["2-flop synchronizer"]:::blk
+        FSM["Control FSM"]:::ctrl
+        BAUD["Baud counter"]:::blk
+        BIT["Bit counter"]:::blk
+        SHIFT["Shift register"]:::blk
+        OUT["Output registers"]:::blk
+        SYNC --> FSM
+        SYNC --> SHIFT
+        FSM <--> BAUD
+        FSM <--> BIT
+        FSM --> SHIFT
+        SHIFT --> OUT
+        FSM --> OUT
+    end
+    OUT --> RES["rx_data[7:0], rx_valid,<br>framing_error"]:::io
+    classDef io fill:#FFE0B2,stroke:#E65100,color:#000
+    classDef ctrl fill:#D1C4E9,stroke:#4527A0,color:#000
+    classDef blk fill:#BBDEFB,stroke:#0D47A1,color:#000
+    classDef idle fill:#CFD8DC,stroke:#37474F,color:#000
+    classDef start fill:#FFF59D,stroke:#F57F17,color:#000
+    classDef data fill:#C8E6C9,stroke:#1B5E20,color:#000
+    classDef stop fill:#FFCDD2,stroke:#B71C1C,color:#000
+```
+
+#### RX FSM
+
+```mermaid
+flowchart LR
+    I((IDLE)):::idle -->|"rx = 0"| S((START)):::start
+    S -->|"half bit, rx = 0"| D((DATA)):::data
+    S -->|"false start, rx = 1"| I
+    D -->|"next bit"| D
+    D -->|"8th bit sampled"| P((STOP)):::stop
+    P -->|"1 bit time"| I
+    classDef io fill:#FFE0B2,stroke:#E65100,color:#000
+    classDef ctrl fill:#D1C4E9,stroke:#4527A0,color:#000
+    classDef blk fill:#BBDEFB,stroke:#0D47A1,color:#000
+    classDef idle fill:#CFD8DC,stroke:#37474F,color:#000
+    classDef start fill:#FFF59D,stroke:#F57F17,color:#000
+    classDef data fill:#C8E6C9,stroke:#1B5E20,color:#000
+    classDef stop fill:#FFCDD2,stroke:#B71C1C,color:#000
+```
 
 ### RX Synchronizer
 
