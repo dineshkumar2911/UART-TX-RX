@@ -49,6 +49,22 @@ Each UART frame consists of:
 The design consists of the following functional blocks:
 
 ### UART Transmitter (TX)
+flowchart LR
+    IN["clk, reset,<br>tx_start, data_in[7:0]"] --> FSM
+    subgraph TX["uart_tx"]
+        FSM["Control FSM"]
+        BAUD["Baud counter"]
+        BIT["Bit counter"]
+        SHIFT["Data register"]
+        OUT["tx output register"]
+        FSM <--> BAUD
+        FSM <--> BIT
+        FSM -->|load| SHIFT
+        SHIFT --> OUT
+        FSM --> OUT
+    end
+    OUT --> TXP["tx"]
+    FSM --> BUSY["busy"]
 
 - IDLE, START, DATA and STOP FSM states.
 - Baud-rate counter.
