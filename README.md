@@ -117,108 +117,162 @@ This design uses the standard UART 8N1 configuration:
 
 ### D. Clock and Baud-Rate Calculations
 
-The UART baud-rate generator derives its timing from the local system clock.
+The UART baud-rate generator uses the local system clock (`F_clk`) to generate timing intervals for serial data transmission and reception.
 
-**1. Bit Period Calculation**
+**Assumed Design Parameters:**
 
-The bit period is the time required to transmit one UART bit.
+| Parameter | Value |
+|---|---:|
+| System Clock (`F_clk`) | 50 MHz |
+| Desired Baud Rate | 9600 bps |
+| Data Bits | 8 |
+| Start Bits | 1 |
+| Stop Bits | 1 |
+| Parity | Disabled |
+| Frame Format | 8N1 |
 
-[
-T\_{bit}=\frac{1}{Baud\ Rate}
-]
+#### 1. Bit Period Calculation
+
+The bit period is the time required to transmit or receive one bit.
+
+**Formula:**
+
+$$T_{bit} = \frac{1}{Baud\ Rate}$$
 
 For a baud rate of 9600:
 
-[
-T\_{bit}=\frac{1}{9600}
-]
+$$T_{bit} = \frac{1}{9600}$$
 
-[
-T\_{bit}=104.167\ \mu s
-]
+$$\boxed{T_{bit} = 104.167\ \mu s}$$
 
-**2. Clock Cycles Per Bit**
+Therefore, each UART data bit occupies approximately 104.167 microseconds.
 
-The number of system-clock cycles required for one UART bit is:
+#### 2. Clock Cycles Per Bit
 
-[
-N=\frac{F\_{clk}}{Baud\ Rate}
-]
+The number of system-clock cycles required to generate one UART bit period is calculated using:
 
-Assume:
+**Formula:**
+
+$$N = \frac{F_{clk}}{Baud\ Rate}$$
+
+Given:
 
 - System clock = 50 MHz
-- Baud rate = 9600
+- Baud rate = 9600 bps
 
-[
-N=\frac{50,000,000}{9600}
-]
+**Calculation:**
 
-[
-N=5208.33
-]
+$$N = \frac{50,000,000}{9600}$$
 
-Therefore, approximately 5208 system-clock cycles are required for one UART bit.
+$$N = 5208.33$$
 
-**3. Baud-Rate Counter Calculation**
+$$\boxed{N \approx 5208\ clock\ cycles}$$
 
-For an integer counter implementation:
+Therefore, approximately 5208 system-clock cycles are required to generate one UART bit period.
 
-[
-DIVISOR=\frac{F\_{clk}}{Baud\ Rate}
-]
+#### 3. Baud-Rate Counter Calculation
 
-[
-DIVISOR=\frac{50,000,000}{9600}=5208
-]
+The baud-rate counter generates a timing pulse after counting the required number of system-clock cycles.
 
-For a counter that counts from zero through `DIVISOR-1`:
+**Formula:**
 
-[
-COUNT_MAX=5208-1=5207
-]
+$$DIVISOR = \frac{F_{clk}}{Baud\ Rate}$$
 
-The counter generates a baud tick whenever it reaches its terminal count.
+Substituting the values:
 
-**4. Actual Baud Rate**
+$$DIVISOR = \frac{50,000,000}{9600}$$
 
-Because the counter uses an integer divisor, the generated baud rate may differ slightly from the requested baud rate.
+$$DIVISOR = 5208.33$$
 
-[
-Baud\_{actual}=\frac{F\_{clk}}{DIVISOR}
-]
+For an integer counter implementation, the divisor is rounded to 5208.
 
-[
-Baud\_{actual}=\frac{50,000,000}{5208}
-]
+If the counter starts from zero and counts up to the terminal count:
 
-[
-Baud\_{actual}\approx 9600.61
-]
+$$COUNT\_MAX = DIVISOR - 1$$
 
-**5. Complete Frame Duration**
+$$COUNT\_MAX = 5208 - 1$$
 
-For 8N1:
+$$\boxed{COUNT\_MAX = 5207}$$
 
-[
-N\_{frame}=1+8+1=10\ bits
-]
+**Counter Operation:**
 
-[
-T\_{frame}=10\times T\_{bit}
-]
+1. The counter starts from zero.
+2. It increments on every rising edge of the system clock.
+3. When the counter reaches 5207, a baud tick is generated.
+4. The counter resets to zero.
+5. The process repeats to maintain the UART bit timing.
 
-[
-T\_{frame}=10\times104.167\ \mu s
-]
+#### 4. Actual Baud-Rate Calculation
 
-[
-T\_{frame}\approx1.04167\ ms
-]
+Since the counter uses an integer divisor, the generated baud rate may slightly differ from the desired baud rate.
 
-**Important RTL Design Note:** The above calculations assume a simple integer-divisor baud generator. A fractional divider or accumulator can reduce baud-rate error when the clock-to-baud ratio is not an integer. For an RX oversampling implementation, such as 16× sampling, the sampling tick frequency and counter divisor must be calculated accordingly.
+**Formula:**
 
----
+$$Baud_{actual} = \frac{F_{clk}}{DIVISOR}$$
+
+Substituting the values:
+
+$$Baud_{actual} = \frac{50,000,000}{5208}$$
+
+$$\boxed{Baud_{actual} \approx 9600.61\ bps}$$
+
+**Baud-Rate Error:**
+
+$$Error(\%) = \frac{Baud_{actual}-Baud_{desired}}{Baud_{desired}}\times100$$
+
+$$Error(\%) = \frac{9600.61-9600}{9600}\times100$$
+
+$$\boxed{Error \approx 0.0064\%}$$
+
+This represents a very small baud-rate error for the assumed clock and divisor.
+
+#### 5. Complete UART Frame Duration
+
+For the standard 8N1 format:
+
+- 1 Start bit
+- 8 Data bits
+- 0 Parity bits
+- 1 Stop bit
+
+**Total Frame Bits:**
+
+$$N_{frame} = 1+8+1$$
+
+$$\boxed{N_{frame}=10\ bits}$$
+
+**Frame Duration:**
+
+$$T_{frame}=N_{frame}\times T_{bit}$$
+
+$$T_{frame}=10\times104.167\ \mu s$$
+
+$$\boxed{T_{frame}\approx1.04167\ ms}$$
+
+Therefore, transmitting one complete 8-bit UART frame at 9600 baud takes approximately 1.04167 milliseconds.
+
+#### 6. Summary of Calculated Values
+
+| Parameter | Calculated Value |
+|---|---:|
+| System Clock | 50 MHz |
+| Desired Baud Rate | 9600 bps |
+| Bit Period | 104.167 µs |
+| Clock Cycles Per Bit | 5208.33 |
+| Integer Divisor | 5208 |
+| Counter Terminal Count | 5207 |
+| Actual Baud Rate | 9600.61 bps |
+| Baud-Rate Error | 0.0064% |
+| Total Frame Bits | 10 |
+| Complete Frame Duration | 1.04167 ms |
+
+**RTL Design Consideration:**
+
+The above calculation assumes an integer-divisor baud-rate generator. The transmitter uses the generated baud tick to control the duration of each transmitted bit. The receiver uses its local baud-rate timing to sample incoming data near the center of each bit period.
+
+For improved baud-rate accuracy, a fractional baud-rate generator can be implemented. If 16× oversampling is used in the receiver, its sampling clock must be generated at 16 times the desired baud rate.
+
+**Note:** The counter values must be adjusted according to the actual RTL counter implementation, including its reset, terminal-count and clock-enable behavior.
 
 ## 1.4 UART TX and RX FSM State Explanations
 
