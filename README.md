@@ -1,6 +1,9 @@
 # UART Transmitter and Receiver using Verilog HDL
-  UART (Universal Asynchronous Receiver Transmitter) is a serial communication protocol used to transfer data between two digital devices, such as microcontrollers, processors, sensors and peripheral devices. It converts parallel data into serial data during transmission and converts received serial data back into parallel data. UART is called asynchronous because the transmitter and receiver do not share a common clock signal. Instead, both devices use predefined baud-rate settings to maintain communication timing. A typical UART interface consists of two main signals: TX (Transmit) and RX (Receive)
+   UART (Universal Asynchronous Receiver Transmitter) is a serial communication protocol used to transfer data between two digital devices, such as microcontrollers, processors, sensors and peripheral devices.It converts parallel data into serial
+data during transmission and converts received serial data back into parallel data. UART is called asynchronous because the transmitter and receiver do not share a common clock signal. Instead, both devices use predefined baud-rate settings to maintain communication timing. A typical UART interface consists of two main signals: TX (Transmit) and RX (Receive)
 
+  UART communication transfers data one bit at a time using a predefined frame format. When no data is being transmitted, the TX line remains in the idle HIGH state. A communication frame begins with a START bit (LOW), followed by 5–9 data bits, usually 8 bits, transmitted LSB first. An optional parity bit may be included for basic error detection, followed by one or more STOP bits (HIGH). The receiver detects the start bit and samples incoming data near the center of each bit period using its local clock and baud-rate generator. 
+  
 ## 1. Project Overview
 
 This project implements a Universal Asynchronous Receiver/Transmitter (UART) communication controller using Verilog HDL.
@@ -44,6 +47,14 @@ Each UART frame consists of:
 2. Start bit – Logic LOW
 3. Eight data bits – Transmitted LSB first
 4. Stop bit – Logic HIGH
+
+        IDLE       START          DATA BITS (LSB FIRST)             STOP       IDLE
+        HIGH       LOW                                               HIGH      HIGH
+
+      ────────┐                                                    ┌────────────
+              └───┬────┬────┬────┬────┬────┬────┬────┬────┬───────┘
+                  │    │    │    │    │    │    │    │    │
+                  0   D0   D1   D2   D3   D4   D5   D6   D7    1
 
 ## 5. System Architecture
 
