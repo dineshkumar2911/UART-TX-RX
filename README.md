@@ -1,7 +1,5 @@
 # UART Transmitter (TX) and Receiver (RX) – RTL Design
 
-# UART Transmitter (TX) and Receiver (RX) – RTL Design
-
 ## Project Overview
 
 This project focuses on the RTL design and implementation of a UART (Universal Asynchronous Receiver Transmitter) communication interface using Verilog/SystemVerilog. It consists of two independent modules: UART Transmitter (TX) and UART Receiver (RX).
