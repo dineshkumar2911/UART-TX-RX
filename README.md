@@ -245,7 +245,7 @@ $$\boxed{N_{frame}=10\ bits}$$
 
 $$T_{frame}=N_{frame}\times T_{bit}$$
 
-$$T_{frame}=10\times104.167\ \mu s$$
+$$T_{frame}=10\times104.167\ \ms}$$
 
 $$\boxed{T_{frame}\approx1.04167\ ms}$$
 
