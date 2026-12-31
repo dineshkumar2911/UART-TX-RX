@@ -1,4 +1,5 @@
 # UART Transmitter and Receiver using Verilog HDL
+    UART (Universal Asynchronous Receiver Transmitter) is a serial communication protocol used to transfer data between two digital devices, such as microcontrollers, processors, sensors and peripheral devices. It converts parallel data into serial data during transmission and converts received serial data back into parallel data. UART is called asynchronous because the transmitter and receiver do not share a common clock signal. Instead, both devices use predefined baud-rate settings to maintain communication timing. A typical UART interface consists of two main signals: TX (Transmit) and RX (Receive)
 
 ## 1. Project Overview
 
